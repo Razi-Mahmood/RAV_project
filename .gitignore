@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Data and experiment outputs (keep folder placeholders)
+data/**/*
+!data/**/
+!data/**/.gitkeep
+experiments/*
+!experiments/.gitkeep
+
+# Model checkpoints / logs
+*.pt
+*.pth
+*.ckpt
+wandb/
+runs/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
