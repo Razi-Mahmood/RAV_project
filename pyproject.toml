@@ -10,6 +10,7 @@ dependencies = ["numpy", "pyyaml"]
 
 [project.optional-dependencies]
 dev = ["pytest", "jupyter"]
+judge = ["mlx-vlm>=0.8", "pillow"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
