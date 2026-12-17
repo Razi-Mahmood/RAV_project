@@ -1,12 +1,61 @@
-"""Chain-of-thought judge prompts (paper Appendix B).
+"""Judge prompts.
 
-COT1: image + candidate report (no retrieval).
-COT2: image + candidate report + K retrieved reports from visually similar studies.
-Both share one system message and one JSON output schema.
+Two variants:
+- "simple" (default): the project's current system prompt. Image + candidate report only; the
+  system prompt carries the task, error types and JSON schema, and the user turn is just the report.
+- "paper": the chain-of-thought prompts from paper Appendix B.
+    COT1: image + candidate report (no retrieval).
+    COT2: image + candidate report + K retrieved reports from visually similar studies.
 """
 from __future__ import annotations
 
 from typing import Sequence
+
+PROMPT_VARIANTS = ("simple", "paper")
+
+SIMPLE_SYSTEM_PROMPT = """\
+You are a board-certified radiologist evaluating an automatically generated chest X-ray report. You are given two  inputs:
+1. A frontal chest X-ray image (when available).
+2. A candidate report produced by an automated system. This report may contain one or more errors of the following types:
+• HALLUCINATION: a finding stated in the report that is not present in the image.
+• OMISSION: a finding present in the image that is not stated in the report.
+• LOCATION_ERROR: a finding correctly identified but assigned to the wrong
+anatomical location.
+• SEVERITY_ERROR: a finding correctly identified but with incorrect severity,
+size, or extent.
+• NEGATION_ERROR: a finding incorrectly affirmed or denied.
+
+Your task is to determine whether the report accurately describes the image, identify any errors, and identify any clinically important findings the report has omitted. Reason in phases if you want. Output your reasoning as a single JSON object matching the schema below. Do not include any text outside the JSON object.
+{
+"image_findings": [
+{"finding": "string", "location": "string",
+"severity": "string or null", "confidence": 0.0}
+],
+"candidate_findings": [
+{"finding": "string", "entity": "string",
+"location": "string", "severity": "string or null",
+"presence": "affirmed | denied",
+"verdict": "SUPPORTED | HALLUCINATION | LOCATION_ERROR
+| SEVERITY_ERROR | NEGATION_ERROR | UNCERTAIN",
+"evidence": "string", "confidence": 0.0}
+],
+"omissions": [
+{"finding": "string",
+"source": "image | retrieval | both",
+"severity": "minor | major",
+"confidence": 0.0}
+],
+"overall": {
+"verdict": "CORRECT | PARTIALLY_CORRECT | INCORRECT",
+"confidence": 0.0,
+"summary": "string"
+}
+}"""
+
+
+def simple_user_message(candidate_report: str) -> str:
+    """User turn for the simple prompt: the candidate report only."""
+    return f"[CANDIDATE REPORT]\n{candidate_report.strip()}"
 
 SYSTEM_MESSAGE = """\
 You are a board-certified radiologist evaluating an automatically generated chest X-ray report. \
@@ -146,8 +195,27 @@ def cot2_user_message(candidate_report: str, retrieved_reports: Sequence[str]) -
     )
 
 
-def build_messages(candidate_report: str, retrieved_reports: Sequence[str] | None = None) -> list[dict]:
-    """Chat messages for the judge: COT2 when retrieved reports are given, else COT1."""
+def build_messages(
+    candidate_report: str,
+    retrieved_reports: Sequence[str] | None = None,
+    variant: str = "simple",
+) -> list[dict]:
+    """Chat messages for the judge.
+
+    variant="simple": the project's system prompt; image + candidate report only.
+    variant="paper": Appendix B; COT2 when retrieved reports are given, else COT1.
+    """
+    if variant not in PROMPT_VARIANTS:
+        raise ValueError(f"Unknown prompt variant {variant!r}; choose from {PROMPT_VARIANTS}.")
+    if variant == "simple":
+        if retrieved_reports:
+            raise ValueError(
+                "The simple prompt takes no retrieved reports. Clear them, or use variant='paper' for COT2."
+            )
+        return [
+            {"role": "system", "content": SIMPLE_SYSTEM_PROMPT},
+            {"role": "user", "content": simple_user_message(candidate_report)},
+        ]
     user = (
         cot2_user_message(candidate_report, retrieved_reports)
         if retrieved_reports
