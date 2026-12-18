@@ -1,0 +1,49 @@
+# Models used in the RAV project.
+#
+# repo:      Hugging Face repo with the original weights, used on the cluster (PyTorch/CUDA).
+# mlx_repo:  4-bit MLX conversion, used on Apple Silicon Macs for local debugging.
+# gated:     you must accept the license on huggingface.co and run `hf auth login` before downloading.
+# hf_judge:  true if scripts/run_judge.py can run it as a judge with the generic transformers backend.
+#            Models with custom code (CheXagent, MAIRA-2) need their own adapter first.
+#
+# Download on the cluster with:  python scripts/download_models.py --group judges retrieval
+# (scripts/download_models.py --list shows everything.)
+
+judges:
+  qwen3vl-32b:
+    repo: Qwen/Qwen3-VL-32B-Instruct
+    mlx_repo: mlx-community/Qwen3-VL-32B-Instruct-4bit
+    hf_judge: true
+    note: Main judge in the paper (RAV-Qwen3-VL).
+  qwen3vl-8b:
+    repo: Qwen/Qwen3-VL-8B-Instruct
+    mlx_repo: mlx-community/Qwen3-VL-8B-Instruct-4bit
+    hf_judge: true
+    note: Smaller judge for debugging the pipeline.
+  nvreason-3b:
+    repo: nvidia/NV-Reason-CXR-3B
+    hf_judge: true
+    note: RAV-NVReason judge (Qwen2.5-VL architecture).
+  chexagent-8b:
+    repo: StanfordAIMI/CheXagent-8b
+    hf_judge: false
+    note: RAV-ChexAgent judge. Custom code (trust_remote_code); needs its own adapter.
+
+retrieval:
+  rad-dino:
+    repo: microsoft/rad-dino
+    note: Image encoder for similar-image retrieval (Faiss index over its embeddings).
+
+rrg:
+  # Report generators that write the candidate reports the judge verifies.
+  # CheXagent-8b and NV-Reason-CXR-3B are also report generators; they are listed under judges.
+  medgemma-27b:
+    repo: google/medgemma-27b-it
+    gated: true
+  maira-2:
+    repo: microsoft/maira-2
+    gated: true
+    note: Custom code (trust_remote_code).
+  xraygpt:
+    repo: null
+    note: No official Hugging Face repo; weights come from the XrayGPT GitHub project. Copy them to the cluster by hand.

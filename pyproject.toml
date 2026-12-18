@@ -10,7 +10,9 @@ dependencies = ["numpy", "pyyaml"]
 
 [project.optional-dependencies]
 dev = ["pytest", "jupyter"]
-judge = ["mlx-vlm>=0.8", "pillow"]
+judge = ["mlx-vlm>=0.8", "pillow", "huggingface_hub"]
+# Cluster (NVIDIA GPUs). Install torch first from the CUDA wheel index; see slurm/setup_env.sh.
+cuda = ["torch>=2.8", "transformers>=4.57", "accelerate", "peft", "pillow", "huggingface_hub"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
